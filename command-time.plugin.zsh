@@ -12,7 +12,7 @@ _command_time_preexec() {
 
   _command_time_timer=${timer:-$SECONDS}
   ZSH_COMMAND_TIME_MSG=${ZSH_COMMAND_TIME_MSG-"Time: %s"}
-  ZSH_COMMAND_TIME_COLOR=${ZSH_COMMAND_TIME_COLOR-"white"}
+  ZSH_COMMAND_TIME_COLOR=${ZSH_COMMAND_TIME_COLOR-""}
   ZSH_COMMAND_TIME_NO_COLOR=${ZSH_COMMAND_TIME_NO_COLOR-""}
   export ZSH_COMMAND_TIME=""
 }
@@ -32,7 +32,7 @@ _command_time_precmd() {
 }
 
 zsh_command_time() {
-  local days hours min sec sec_fmt timer_show color
+  local days hours min sec sec_fmt timer_show color msg_on time_on time_off
   if [ -n "$ZSH_COMMAND_TIME" ]; then
     # Round to integers
     typeset -i days=$(( ${ZSH_COMMAND_TIME} / 86400 ))
@@ -41,7 +41,6 @@ zsh_command_time() {
     typeset -i total_sec=$(( ${ZSH_COMMAND_TIME} ))
     sec=$(( ZSH_COMMAND_TIME % 60 ))
     sec_fmt=$(printf '%d' "$sec")
-    color="$ZSH_COMMAND_TIME_COLOR"
     if [[ "$ZSH_COMMAND_TIME" == *.* ]]; then
       # If SECONDS is a float, we limit the precision to 2 decimal places
       sec_fmt=$(printf '%02.2f' "$sec")
@@ -55,9 +54,7 @@ zsh_command_time() {
     else # 1 day or more
         timer_show="${days}d ${hours}h ${min}m ${sec_fmt}s"
     fi
-    if [ -n "$ZSH_COMMAND_TIME_NO_COLOR" ]; then
-      color="$ZSH_COMMAND_TIME_COLOR"
-    else
+    if [ -z "$ZSH_COMMAND_TIME_NO_COLOR" ]; then
         if [[ "$total_sec" -lt ${ZSH_COMMAND_TIME_SECONDS_GREEN:-60} ]]; then
             color="green"
         elif [[ "$total_sec" -lt ${ZSH_COMMAND_TIME_SECONDS_YELLOW:-180} ]]; then
@@ -66,7 +63,13 @@ zsh_command_time() {
             color="red"
         fi
     fi
-    print -P "%F{$ZSH_COMMAND_TIME_COLOR}$(printf "${ZSH_COMMAND_TIME_MSG}" "%F{$color}$timer_show")%f"
+    # %F{} renders black, so an empty colour must emit nothing.
+    [[ -n $ZSH_COMMAND_TIME_COLOR ]] && msg_on="%F{$ZSH_COMMAND_TIME_COLOR}"
+    if [[ -n $color ]]; then
+      time_on="%F{$color}"
+      time_off=${msg_on:-%f}
+    fi
+    print -P "$msg_on$(printf "${ZSH_COMMAND_TIME_MSG}" "$time_on$timer_show$time_off")${msg_on:+%f}"
   fi
 }
 
