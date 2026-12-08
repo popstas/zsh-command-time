@@ -72,5 +72,6 @@ zsh_command_time() {
   fi
 }
 
-precmd_functions+=(_command_time_precmd)
-preexec_functions+=(_command_time_preexec)
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _command_time_precmd
+add-zsh-hook preexec _command_time_preexec
