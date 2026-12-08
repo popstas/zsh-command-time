@@ -47,8 +47,9 @@ typeset -F SECONDS
 # If command execution time above min. time, plugins will output time.
 ZSH_COMMAND_TIME_MIN_SECONDS=3
 
-# Message to display (set to "%s" for disable).
-ZSH_COMMAND_TIME_MSG="Execution time: %s sec"
+# Message to display, a printf format: %s is the time, %% is a literal %.
+# Set to "%s" to show only the time, or to "" to disable the output.
+ZSH_COMMAND_TIME_MSG="Execution time: %s"
 
 # Message color. Default is empty: the terminal's default color.
 ZSH_COMMAND_TIME_COLOR="cyan"
@@ -65,30 +66,28 @@ You can customize view of the plugin by redefinition of function
 `zsh_command_time`. There is an example of custom definition `zsh_command_time`:
 ```bash
 zsh_command_time() {
-    local hours min sec timer_show
-    if [ -n "$ZSH_COMMAND_TIME" ]; then
-        # hours and minutes are calculated from the total seconds as integers
-        typeset -i hours=$(( ZSH_COMMAND_TIME / 3600))
-        typeset -i min=$(( ZSH_COMMAND_TIME / 60 % 60))
-        if [[ "$ZSH_COMMAND_TIME" == *.* ]]; then
-            # If SECONDS is a float, we limit the precision to 3 decimal places
-            typeset -F 3 sec
-        fi
-        # secunds are calculated as float or integer automatically
-        sec=$(( ZSH_COMMAND_TIME % 60 ))
-        if [[ "$min" == 0 ]]; then
-            timer_show="$fg[green]$sec s."
-        elif [[ 1 -le "$min" && "$min" -le 3 ]]; then
-            timer_show="$fg[yellow]$min min. $sec s."
-        else
-            if [[ "$hours" != 0 ]]; then
-                timer_show="$fg[red]$hours h. $min min. $sec s."
-            else
-                timer_show="$fg[red]$min min. $sec s."
-            fi
-        fi
-        printf "${ZSH_COMMAND_TIME_MSG}\n" "$timer_show"
+    [[ -n $ZSH_COMMAND_TIME ]] || return 0
+    local -i ms hours min
+    local sec color timer_show msg
+    # Round to milliseconds once, so that 59.9996 carries into the minute
+    (( ms = ZSH_COMMAND_TIME * 1000 + 0.5, hours = ms / 3600000, min = ms / 60000 % 60 ))
+    if [[ $ZSH_COMMAND_TIME == *.* ]]; then
+        printf -v sec '%d.%03d' $(( ms / 1000 % 60 )) $(( ms % 1000 ))
+    else
+        sec=$(( ms / 1000 % 60 ))
     fi
+    if (( hours )); then
+        color=red timer_show="$hours h. $min min. $sec s."
+    elif (( min >= 3 )); then
+        color=red timer_show="$min min. $sec s."
+    elif (( min )); then
+        color=yellow timer_show="$min min. $sec s."
+    else
+        color=green timer_show="$sec s."
+    fi
+    printf -v msg "$ZSH_COMMAND_TIME_MSG" "$timer_show"
+    # Escape % so that prompt expansion sees only the colour codes
+    print -P "%F{$color}${msg//\%/%%}%f"
 }
 ```
 
@@ -98,13 +97,13 @@ You can see result of this function on the following screenshot:
 
 Variable `$ZSH_COMMAND_TIME` contains execution time in seconds. We calculate
 how many minutes and hours it was and print this information to terminal.
-* Commands that were executed less than one minutes highlights by green color.
+* Commands that were executed less than one minute highlights by green color.
 * Commands that were executed less than three minutes highlights by yellow color.
-* Commands that were executed more than three minutes highlights by red color.
+* Commands that were executed three minutes or more highlights by red color.
 
 ## Usage with [powerlevel9k](https://github.com/bhilburn/powerlevel9k) theme
 You should not want to use this plugin with powerlevel9k.
-Sinse powerlevel9k v0.6.0 theme have native segment 
+Since powerlevel9k v0.6.0 theme have native segment 
 [command_execution_time](https://github.com/bhilburn/powerlevel9k#command_execution_time)
 (see [PR](https://github.com/bhilburn/powerlevel9k/pull/402)), so you can just add it to your prompt:
 ```bash
