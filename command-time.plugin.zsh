@@ -1,14 +1,14 @@
 _command_time_preexec() {
+  export ZSH_COMMAND_TIME=""
   local exc
   for exc in $ZSH_COMMAND_TIME_EXCLUDE; do
     [[ $1 == *"$exc"* ]] && return
   done
 
-  _command_time_timer=${timer:-$SECONDS}
+  _command_time_timer=$SECONDS
   ZSH_COMMAND_TIME_MSG=${ZSH_COMMAND_TIME_MSG-"Time: %s"}
   ZSH_COMMAND_TIME_COLOR=${ZSH_COMMAND_TIME_COLOR-""}
   ZSH_COMMAND_TIME_NO_COLOR=${ZSH_COMMAND_TIME_NO_COLOR-""}
-  export ZSH_COMMAND_TIME=""
 }
 
 _command_time_precmd() {
