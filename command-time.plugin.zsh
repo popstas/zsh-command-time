@@ -13,11 +13,11 @@ _command_time_preexec() {
 
 _command_time_precmd() {
   local timer_show
-  if [ $_command_time_timer ]; then
+  if [[ -n $_command_time_timer ]]; then
     timer_show=$(($SECONDS - $_command_time_timer))
-    if [ -n "$TTY" ] && [[ $timer_show -ge ${ZSH_COMMAND_TIME_MIN_SECONDS:-3} ]]; then
+    if [[ -n $TTY ]] && [[ $timer_show -ge ${ZSH_COMMAND_TIME_MIN_SECONDS:-3} ]]; then
       export ZSH_COMMAND_TIME="$timer_show"
-      if [ ! -z ${ZSH_COMMAND_TIME_MSG} ]; then
+      if [[ -n $ZSH_COMMAND_TIME_MSG ]]; then
         zsh_command_time
       fi
     fi
@@ -27,7 +27,7 @@ _command_time_precmd() {
 
 zsh_command_time() {
   local days hours min sec sec_fmt timer_show color msg_on time_on time_off esc msg
-  if [ -n "$ZSH_COMMAND_TIME" ]; then
+  if [[ -n $ZSH_COMMAND_TIME ]]; then
     # Round to centiseconds once, so that 59.996 carries into the minute.
     typeset -i cs=$(( ZSH_COMMAND_TIME * 100 + 0.5 ))
     typeset -i total_sec=$(( cs / 100 ))
@@ -49,7 +49,7 @@ zsh_command_time() {
     else # 1 day or more
         timer_show="${days}d ${hours}h ${min}m ${sec_fmt}s"
     fi
-    if [ -z "$ZSH_COMMAND_TIME_NO_COLOR" ]; then
+    if [[ -z $ZSH_COMMAND_TIME_NO_COLOR ]]; then
         if [[ "$total_sec" -lt ${ZSH_COMMAND_TIME_SECONDS_GREEN:-60} ]]; then
             color="green"
         elif [[ "$total_sec" -lt ${ZSH_COMMAND_TIME_SECONDS_YELLOW:-180} ]]; then
