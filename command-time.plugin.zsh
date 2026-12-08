@@ -1,14 +1,8 @@
 _command_time_preexec() {
-  # check excluded
-  if [ -n "$ZSH_COMMAND_TIME_EXCLUDE" ]; then
-    cmd="$1"
-    for exc ($ZSH_COMMAND_TIME_EXCLUDE) do;
-      if grep -qF "$exc" <<< "$cmd"; then
-        # echo "command excluded: $exc"
-        return
-      fi
-    done
-  fi
+  local exc
+  for exc in $ZSH_COMMAND_TIME_EXCLUDE; do
+    [[ $1 == *"$exc"* ]] && return
+  done
 
   _command_time_timer=${timer:-$SECONDS}
   ZSH_COMMAND_TIME_MSG=${ZSH_COMMAND_TIME_MSG-"Time: %s"}
