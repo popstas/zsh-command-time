@@ -28,16 +28,17 @@ _command_time_precmd() {
 zsh_command_time() {
   local days hours min sec sec_fmt timer_show color msg_on time_on time_off
   if [ -n "$ZSH_COMMAND_TIME" ]; then
-    # Round to integers
-    typeset -i days=$(( ${ZSH_COMMAND_TIME} / 86400 ))
-    typeset -i hours=$(( ${ZSH_COMMAND_TIME} / 3600 % 24 ))
-    typeset -i min=$(( ${ZSH_COMMAND_TIME} / 60 % 60 ))
-    typeset -i total_sec=$(( ${ZSH_COMMAND_TIME} ))
-    sec=$(( ZSH_COMMAND_TIME % 60 ))
-    sec_fmt=$(printf '%d' "$sec")
+    # Round to centiseconds once, so that 59.996 carries into the minute.
+    typeset -i cs=$(( ZSH_COMMAND_TIME * 100 + 0.5 ))
+    typeset -i total_sec=$(( cs / 100 ))
+    typeset -i sec=$(( total_sec % 60 ))
+    typeset -i min=$(( total_sec / 60 % 60 ))
+    typeset -i hours=$(( total_sec / 3600 % 24 ))
+    typeset -i days=$(( total_sec / 86400 ))
+    sec_fmt=$sec
     if [[ "$ZSH_COMMAND_TIME" == *.* ]]; then
       # If SECONDS is a float, we limit the precision to 2 decimal places
-      sec_fmt=$(printf '%02.2f' "$sec")
+      printf -v sec_fmt '%d.%02d' $sec $(( cs % 100 ))
     fi
     if [[ "$total_sec" -lt 60 ]]; then # less than 1 minute
         timer_show="${sec_fmt}s"
