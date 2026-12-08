@@ -47,6 +47,9 @@ typeset -F SECONDS
 # If command execution time above min. time, plugins will output time.
 ZSH_COMMAND_TIME_MIN_SECONDS=3
 
+# Decimal places of seconds with `typeset -F SECONDS`, 0 to 9.
+ZSH_COMMAND_TIME_PRECISION=2
+
 # Message to display, a printf format: %s is the time, %% is a literal %.
 # Set to "%s" to show only the time, or to "" to disable the output.
 ZSH_COMMAND_TIME_MSG="Execution time: %s"
@@ -63,19 +66,22 @@ ZSH_COMMAND_TIME_EXCLUDE=(vim mcedit)
 
 ### Customization
 You can customize view of the plugin by redefinition of function
-`zsh_command_time`. There is an example of custom definition `zsh_command_time`:
+`zsh_command_time`.
+
+The helper `zsh_command_time_parts [digits]` splits `$ZSH_COMMAND_TIME` into
+`reply=(total_sec days hours min sec)`, rounded once, so that `59.996` becomes
+`1 min 0.00 s` and never `60.00 s`. If `SECONDS` is a float, `sec` has `digits`
+decimal places (default 2, at most 9). Declare `local -a reply` to keep it out of the global scope.
+
+There is an example of custom definition `zsh_command_time`:
 ```bash
 zsh_command_time() {
     [[ -n $ZSH_COMMAND_TIME ]] || return 0
-    local -i ms hours min
+    local -a reply
+    local -i hours min
     local sec color timer_show msg
-    # Round to milliseconds once, so that 59.9996 carries into the minute
-    (( ms = ZSH_COMMAND_TIME * 1000 + 0.5, hours = ms / 3600000, min = ms / 60000 % 60 ))
-    if [[ $ZSH_COMMAND_TIME == *.* ]]; then
-        printf -v sec '%d.%03d' $(( ms / 1000 % 60 )) $(( ms % 1000 ))
-    else
-        sec=$(( ms / 1000 % 60 ))
-    fi
+    zsh_command_time_parts 3
+    hours=$(( reply[1] / 3600 )) min=$reply[4] sec=$reply[5]
     if (( hours )); then
         color=red timer_show="$hours h. $min min. $sec s."
     elif (( min >= 3 )); then

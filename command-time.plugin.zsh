@@ -25,21 +25,29 @@ _command_time_precmd() {
   fi
 }
 
+# Splits $ZSH_COMMAND_TIME into reply=(total_sec days hours min sec).
+# If SECONDS is a float, sec has $1 decimal places (default 2, at most 9).
+zsh_command_time_parts() {
+  local -i digits=${1:-2}
+  # 10**digits must stay a non-zero 64-bit integer.
+  (( digits = digits < 0 ? 0 : digits > 9 ? 9 : digits ))
+  local -i scale=$(( 10 ** digits )) scaled total_sec
+  local sec
+  # Round once, so that 59.996 carries into the minute.
+  (( scaled = ZSH_COMMAND_TIME * scale + 0.5, total_sec = scaled / scale ))
+  sec=$(( total_sec % 60 ))
+  if [[ $ZSH_COMMAND_TIME == *.* ]] && (( digits > 0 )); then
+    printf -v sec '%d.%0*d' $sec $digits $(( scaled % scale ))
+  fi
+  reply=($total_sec $(( total_sec / 86400 )) $(( total_sec / 3600 % 24 )) $(( total_sec / 60 % 60 )) $sec)
+}
+
 zsh_command_time() {
-  local days hours min sec sec_fmt timer_show color msg_on time_on time_off esc msg
+  local total_sec days hours min sec_fmt timer_show color msg_on time_on time_off esc msg
+  local -a reply
   if [[ -n $ZSH_COMMAND_TIME ]]; then
-    # Round to centiseconds once, so that 59.996 carries into the minute.
-    typeset -i cs=$(( ZSH_COMMAND_TIME * 100 + 0.5 ))
-    typeset -i total_sec=$(( cs / 100 ))
-    typeset -i sec=$(( total_sec % 60 ))
-    typeset -i min=$(( total_sec / 60 % 60 ))
-    typeset -i hours=$(( total_sec / 3600 % 24 ))
-    typeset -i days=$(( total_sec / 86400 ))
-    sec_fmt=$sec
-    if [[ "$ZSH_COMMAND_TIME" == *.* ]]; then
-      # If SECONDS is a float, we limit the precision to 2 decimal places
-      printf -v sec_fmt '%d.%02d' $sec $(( cs % 100 ))
-    fi
+    zsh_command_time_parts ${ZSH_COMMAND_TIME_PRECISION:-2}
+    total_sec=$reply[1] days=$reply[2] hours=$reply[3] min=$reply[4] sec_fmt=$reply[5]
     if [[ "$total_sec" -lt 60 ]]; then # less than 1 minute
         timer_show="${sec_fmt}s"
     elif [[ "$total_sec" -lt 3600 ]]; then  # less than 1 hour
