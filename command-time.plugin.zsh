@@ -26,7 +26,7 @@ _command_time_precmd() {
 }
 
 zsh_command_time() {
-  local days hours min sec sec_fmt timer_show color msg_on time_on time_off
+  local days hours min sec sec_fmt timer_show color msg_on time_on time_off esc msg
   if [ -n "$ZSH_COMMAND_TIME" ]; then
     # Round to centiseconds once, so that 59.996 carries into the minute.
     typeset -i cs=$(( ZSH_COMMAND_TIME * 100 + 0.5 ))
@@ -58,13 +58,17 @@ zsh_command_time() {
             color="red"
         fi
     fi
+    # Only the colour codes go through prompt expansion, the message only through printf.
     # %F{} renders black, so an empty colour must emit nothing.
-    [[ -n $ZSH_COMMAND_TIME_COLOR ]] && msg_on="%F{$ZSH_COMMAND_TIME_COLOR}"
-    if [[ -n $color ]]; then
-      time_on="%F{$color}"
-      time_off=${msg_on:-%f}
+    if [[ -n $ZSH_COMMAND_TIME_COLOR ]]; then
+      esc="%F{$ZSH_COMMAND_TIME_COLOR}"; msg_on=${(%)esc}
     fi
-    print -P "$msg_on$(printf "${ZSH_COMMAND_TIME_MSG}" "$time_on$timer_show$time_off")${msg_on:+%f}"
+    if [[ -n $color ]]; then
+      esc="%F{$color}"; time_on=${(%)esc}
+      time_off=${msg_on:-${(%):-%f}}
+    fi
+    printf -v msg "$ZSH_COMMAND_TIME_MSG" "$time_on$timer_show$time_off"
+    print -r -- "$msg_on$msg${msg_on:+${(%):-%f}}"
   fi
 }
 
