@@ -28,6 +28,7 @@ _command_time_precmd() {
 # Splits $ZSH_COMMAND_TIME into reply=(total_sec days hours min sec).
 # If SECONDS is a float, sec has $1 decimal places (default 2, at most 9).
 zsh_command_time_parts() {
+  emulate -LR zsh
   local -i digits=${1:-2}
   # 10**digits must stay a non-zero 64-bit integer.
   digits=$(( digits < 0 ? 0 : digits > 9 ? 9 : digits ))
@@ -44,6 +45,7 @@ zsh_command_time_parts() {
 }
 
 zsh_command_time() {
+  emulate -LR zsh
   local total_sec days hours min sec_fmt timer_show color msg_on time_on time_off esc msg
   local -a reply
   if [[ -n $ZSH_COMMAND_TIME ]]; then
