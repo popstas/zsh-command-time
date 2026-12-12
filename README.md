@@ -58,7 +58,7 @@ ZSH_COMMAND_TIME_PRECISION=2
 # Set to "%s" to show only the time, or to "" to disable the output.
 ZSH_COMMAND_TIME_MSG="Execution time: %s"
 
-# Message color. Default is empty: the terminal's default color.
+# Message color. Default is "default": the terminal's default color.
 ZSH_COMMAND_TIME_COLOR="cyan"
 
 # Don’t colorize the output based on the duration. Default colors: green < 1 min, yellow < 3 min, red >= 3 min.
