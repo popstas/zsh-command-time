@@ -30,11 +30,12 @@ _command_time_precmd() {
 zsh_command_time_parts() {
   local -i digits=${1:-2}
   # 10**digits must stay a non-zero 64-bit integer.
-  (( digits = digits < 0 ? 0 : digits > 9 ? 9 : digits ))
+  digits=$(( digits < 0 ? 0 : digits > 9 ? 9 : digits ))
   local -i scale=$(( 10 ** digits )) scaled total_sec
   local sec
   # Round once, so that 59.996 carries into the minute.
-  (( scaled = ZSH_COMMAND_TIME * scale + 0.5, total_sec = scaled / scale ))
+  scaled=$(( ZSH_COMMAND_TIME * scale + 0.5 ))
+  total_sec=$(( scaled / scale ))
   sec=$(( total_sec % 60 ))
   if [[ $ZSH_COMMAND_TIME == *.* ]] && (( digits > 0 )); then
     printf -v sec '%d.%0*d' $sec $digits $(( scaled % scale ))
