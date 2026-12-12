@@ -57,6 +57,8 @@ ZSH_COMMAND_TIME_PRECISION=2
 # Message to display, a printf format: %s is the time, %% is a literal %.
 # Set to "%s" to show only the time, or to "" to disable the output.
 ZSH_COMMAND_TIME_MSG="Execution time: %s"
+# Prompt escapes such as %B are not expanded in it, expand them yourself:
+# ZSH_COMMAND_TIME_MSG="${(%):-%BExecution time%b}: %s"
 
 # Message color. Default is "default": the terminal's default color.
 ZSH_COMMAND_TIME_COLOR="cyan"
