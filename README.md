@@ -17,6 +17,10 @@ Sleep don't consume any cpu time and `REPORTTIME` "don't see" such idle commands
 If you need to monitor only cpu-angry commands, use `REPORTTIME` instead this plugin.
 
 
+## Requirements
+zsh 5.3 or newer.
+
+
 ## Install with antigen
 ```bash
 antigen bundle popstas/zsh-command-time
